@@ -115,7 +115,9 @@ label.f small{font-weight:400;color:var(--mu);font-size:15px}
 .slip{background:var(--ac);color:var(--on);border-radius:14px;display:flex;align-items:center;gap:14px;padding:12px}
 .slip .sym{font-size:32px;padding:13px 8px;border-radius:9px;flex-shrink:0}
 .slip h2{font-size:25px;overflow-wrap:anywhere}.slip b{display:block;font-weight:600;line-height:1.25}.slip small{font-size:15px;display:block;line-height:1.25}
-.meta{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1.5px solid var(--s2);font-weight:600;font-variant-numeric:tabular-nums}
+.meta small{display:block;color:var(--mu);font-size:15px;font-weight:400}.meta img{height:44px;max-width:34%;object-fit:contain}
+.exp{display:block;font-size:12px;line-height:16px;min-height:16px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n2 .exp{font-size:15px;line-height:19px}.n4 .exp{font-size:11px}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1.5px solid var(--s2);font-weight:600;font-variant-numeric:tabular-nums}
 .prices{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 4px}
 .prices b{display:block;font-size:31px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
 .prices b.none{font-size:18px;line-height:1.9;color:var(--mu)}
@@ -177,7 +179,7 @@ label:has(>.vh:focus-visible){outline:3px solid currentColor}
   <div class="tabs" id="tabs" role="group" aria-label="Binders"></div>
   <div class="leaf" id="leaf"><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div><ul class="binder" id="binder"></ul><div class="empty" id="empty" hidden></div></div>
   <div class="pager" id="pager"><div class="turn"><button class="rb" id="prev" aria-label="Previous page"><svg class="ic" viewBox="0 0 24 24"><path d="M14.500 5l-7 7 7 7"/></svg></button><span id="pageno" aria-live="polite"></span><button class="rb" id="next" aria-label="Next page"><svg class="ic" viewBox="0 0 24 24"><path d="M9.500 5l7 7-7 7"/></svg></button></div>
-    <select class="sort" id="sort" aria-label="Sort by"><option value="new">Newest</option><option value="price">By price</option><option value="rarity">By rarity</option><option value="name">By name</option></select></div>
+    <select class="sort" id="sort" aria-label="Sort by"><option value="new">Newest</option><option value="price">By price</option><option value="rarity">By rarity</option><option value="name">By name</option><option value="set">By expansion</option></select></div>
   <button class="link" id="editbinder" hidden>Edit this binder</button></div>
   <nav class="bar"><div><button class="rb" id="opensearch" aria-label="Search"><svg class="ic" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></svg></button><button class="btn" id="openscan"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4"/><circle cx="12" cy="12" r="3"/></svg>Scan a card</button><button class="btn quiet" id="opentype">Type code</button></div></nav>
 </main>
@@ -587,6 +589,12 @@ function imgFail(img){
 }
 // Don't sit on a picture server that never answers
 function watch(img){if(img.dataset.hero){const u=img.src;setTimeout(()=>{if(img.isConnected&&img.src===u&&!img.complete)imgFail(img)},8000)}}
+// Expansion logo, then its small symbol; hidden if neither loads
+function setLogo(id){
+  const v=IDX.s[id];if(!v)return'';
+  const l=[`https://assets.tcgdex.net/en/${v[2]}/${id}/logo.webp`];if(v[4]&&!v[4].startsWith('s:'))l.push(`https://images.pokemontcg.io/${v[4]}/logo.png`);
+  return`<img src="${esc(l[0])}" alt="" data-next="${esc(JSON.stringify(l.slice(1)))}" onerror="imgFail(this)">`;
+}
 let heroFailed=false,scanPhoto=null;
 const face=(c,size='low',extra='')=>{const[u,...rest]=pics(c,size);return`<span class="face"><span class="ph" aria-hidden="true">${esc(c.name)}</span>${u?`<img src="${esc(u)}" alt="${esc(c.name)}" ${size==='high'?'data-hero="1"':'loading="lazy"'} data-next="${esc(JSON.stringify(rest))}" style="position:relative" onerror="imgFail(this)">`:''}${extra}</span>`};
 const grid=l=>`<ul class="binder">${l.map(c=>`<li><button class="pocket" data-card="${esc(c.id)}">${face(c)}<span class="cap"><b>${esc(c.name)}</b>${esc(c.setName)} ${esc(c.localId)}</span></button></li>`).join('')}</ul>`;
@@ -636,7 +644,7 @@ function drawCard(id,alts,c,full,state,ver){
   const r=rarity(c),photo=mine.find(i=>i.photo)?.photo||scanPhoto;heroFailed=false;
   openPage(`<div class="cardhero">${face({...c,photo},'high')}</div><p class="note" id="picnote" style="text-align:center;margin:-6px 0 14px"></p>
   <div class="slip">${symbol(c)}<div><h2>${esc(c.name)}</h2><b>${esc(r.name)}</b><small>${esc(r.words)}</small></div></div>
-  <p class="meta"><span>${esc(c.setName)}</span><span>${esc(printed(c))}</span></p>
+  <div class="meta"><span><small>Expansion</small>${esc(c.setName||'Unknown')}</span>${setLogo(c.setId)}<span style="text-align:right"><small>Number</small>${esc(printed(c))}</span></div>
   <div id="pr"></div>
   ${vs.length>1?`<fieldset class="vers"><legend>Which version do you have?</legend>${vs.map((v,i)=>`<label><input type="radio" name="v" value="${i}" ${v.key===sel?'checked':''}><span>${esc(v.key)}</span><span>${money(v[db.cur],db.cur)||'–'}</span></label>`).join('')}</fieldset>`:'<br>'}
   <div id="act"></div><div id="cardhist"></div>${alts?'<button class="link" id="other">Not your card? See other matches</button>':''}`);
@@ -792,7 +800,7 @@ function settingsPage(){
 }
 
 /* ───────── the open binder ───────── */
-const sorted=(l,by)=>[...l].sort({new:(a,b)=>b.added-a.added,price:(a,b)=>(b[db.cur]||0)-(a[db.cur]||0),rarity:(a,b)=>rarity(b.card).rank-rarity(a.card).rank,name:(a,b)=>a.card.name.localeCompare(b.card.name)}[by]);
+const sorted=(l,by)=>[...l].sort({new:(a,b)=>b.added-a.added,price:(a,b)=>(b[db.cur]||0)-(a[db.cur]||0),rarity:(a,b)=>rarity(b.card).rank-rarity(a.card).rank,name:(a,b)=>a.card.name.localeCompare(b.card.name),set:(a,b)=>(a.card.setName||'').localeCompare(b.card.setName||'')||a.card.no.localeCompare(b.card.no,undefined,{numeric:true})}[by]);
 function render(){
   if(cur!=='all'&&!binder())cur='all';
   const m=db.cur,b=binder(),mine=db.items.filter(i=>inBinder(i,cur)),n=mine.reduce((a,i)=>a+i.qty,0),miss=mine.filter(i=>i[m]==null).length,per=[2,3,4].includes(db.look.per)?db.look.per:3;
@@ -804,9 +812,9 @@ function render(){
   $('newbinder').onclick=()=>binderPage();
   const q=$('q').hidden?'':plain($('q').value.trim()),l=sorted(mine.filter(i=>!q||plain([i.card.name,i.card.setName,i.card.rarity].join(' ')).includes(q)),$('sort').value);
   const size=per*per,pages=Math.max(1,Math.ceil(l.length/size));page=Math.min(page,pages-1);
-  const now=l.slice(page*size,(page+1)*size),blank=`<li aria-hidden="true"><span class="pocket blank"><span class="face"></span><span class="cost"></span></span></li>`;
+  const now=l.slice(page*size,(page+1)*size),blank=`<li aria-hidden="true"><span class="pocket blank"><span class="face"></span><span class="cost"></span><span class="exp"></span></span></li>`;
   $('binder').style.setProperty('--n',per);$('binder').className='binder n'+per;
-  $('binder').innerHTML=now.map(i=>`<li><button class="pocket" data-card="${esc(i.card.id)}" data-ver="${esc(i.ver)}">${face({...i.card,photo:i.photo},'low',(i.qty>1?`<span class="qty">×${i.qty}</span>`:'')+symbol(i.card,'mini'))}<span class="cost">${(d=>Math.abs(d)>=.01&&Math.abs(d)>=.01*(i[m]-d)?arrow(d):'')(change(i,7))}${money(i[m],m)||'–'}</span></button></li>`).join('')+blank.repeat(size-now.length);
+  $('binder').innerHTML=now.map(i=>`<li><button class="pocket" data-card="${esc(i.card.id)}" data-ver="${esc(i.ver)}">${face({...i.card,photo:i.photo},'low',(i.qty>1?`<span class="qty">×${i.qty}</span>`:'')+symbol(i.card,'mini'))}<span class="cost">${(d=>Math.abs(d)>=.01&&Math.abs(d)>=.01*(i[m]-d)?arrow(d):'')(change(i,7))}${money(i[m],m)||'–'}</span><span class="exp">${esc(i.card.setName)}</span></button></li>`).join('')+blank.repeat(size-now.length);
   $('binder').querySelectorAll('[data-card]').forEach(x=>x.onclick=()=>showCard(x.dataset.card,null,x.dataset.ver));
   const e=$('empty');e.hidden=l.length>0;$('binder').hidden=!l.length;$('pager').hidden=!l.length;
   if(!l.length){
