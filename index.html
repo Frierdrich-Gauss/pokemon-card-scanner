@@ -140,12 +140,31 @@ label.f small{font-weight:400;color:var(--mu);font-size:15px}
 .sw:has(input:focus-visible){outline:3px solid var(--fg)}
 .any i{background:conic-gradient(#ff6b6b,#f4c64e,#6fdcae,#74bbff,#b39bff,#f58bc0,#ff6b6b)}.any.on i{background:var(--c)}
 .seg{display:flex;background:var(--s1);border-radius:12px;padding:4px}
-.seg button{flex:1;min-height:46px;font-weight:600;border-radius:9px;color:var(--mu)}
+.seg button{flex:1;white-space:nowrap;padding:0 2px;min-height:46px;font-weight:600;border-radius:9px;color:var(--mu)}
 .seg [aria-pressed=true]{background:var(--s2);color:var(--fg)}
 .pick[aria-pressed=true]{box-shadow:0 0 0 4px var(--ac)}
 .tick{position:absolute;left:0;top:0;background:var(--ac);color:var(--on);border-radius:0 0 9px 0;padding:3px}
 .stick{position:sticky;bottom:calc(-40px - env(safe-area-inset-bottom));background:var(--bg);padding:12px 0 calc(16px + env(safe-area-inset-bottom));margin:14px 0 calc(-40px - env(safe-area-inset-bottom))}
 .danger{color:var(--bad)}
+/* value chart */
+#rg button{font-size:15px}
+.big{font-size:46px;font-weight:800;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.moved{margin:6px 0 18px}.moved b{font-weight:700}
+.chart{position:relative;margin:16px 0 6px;touch-action:pan-y;cursor:crosshair;border-radius:8px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font-size:13px;fill:var(--mu);font-variant-numeric:tabular-nums}
+.chart .g{stroke:var(--s2);stroke-width:1}
+.chart .l{fill:none;stroke:var(--act);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .a{fill:var(--act);opacity:.12}
+.chart .d{fill:var(--act);stroke:var(--bg);stroke-width:2}
+.chart .x{stroke:var(--mu);stroke-width:1}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:9px;padding:5px 10px;font-size:14px;line-height:1.25;white-space:nowrap;pointer-events:none;text-align:center}
+.tip b{display:block;font-size:17px}
+.mover{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:8px 0;border-bottom:1.5px solid var(--s1)}
+.mover .face{width:40px;flex:none}.mover .face .ph{font-size:0}.mover>span:nth-child(2){flex:1;min-width:0}.mover b,.mover small{display:block}.mover small{color:var(--mu);font-size:14px}.mover>span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+details.tab{margin:10px 0}details.tab summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--ac);text-decoration-thickness:3px;text-underline-offset:5px}
+details.tab table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}details.tab :is(td,th){padding:7px 0;border-bottom:1.5px solid var(--s1);text-align:left;font-weight:400}details.tab :is(td,th):last-child{text-align:right}
+.arr{font-size:.72em;margin-right:3px;color:var(--act)}
 #toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#17131c;padding:12px 18px;border-radius:12px;z-index:9;font-weight:600;width:max-content;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 label:has(>.vh:focus-visible){outline:3px solid currentColor}
@@ -153,7 +172,7 @@ label:has(>.vh:focus-visible){outline:3px solid currentColor}
 </head>
 <body>
 <main id="home"><div class="wrap">
-  <header class="top"><div><h1 id="title"></h1><p id="worth"></p></div><button class="rb" id="opensettings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button></header>
+  <header class="top"><div><h1 id="title"></h1><p id="worth"></p></div><span style="display:flex;gap:8px"><button class="rb" id="openvalue" aria-label="Value over time"><svg class="ic" viewBox="0 0 24 24"><path d="M4 4v16h16M8 15l4-5 3 3 5-7"/></svg></button><button class="rb" id="opensettings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></button></span></header>
   <input class="field" id="q" type="search" placeholder="Search by name, set or rarity" aria-label="Search your cards" style="margin-top:14px" hidden>
   <div class="tabs" id="tabs" role="group" aria-label="Binders"></div>
   <div class="leaf" id="leaf"><div class="rings" aria-hidden="true"><i></i><i></i><i></i></div><ul class="binder" id="binder"></ul><div class="empty" id="empty" hidden></div></div>
@@ -193,7 +212,22 @@ function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(
 let db={cur:'eur',items:[]};
 try{const s=JSON.parse(localStorage.getItem(STORE));if(s&&Array.isArray(s.items))db=s}catch{}
 db.binders=Array.isArray(db.binders)?db.binders:[];db.look={bg:'#24162b',ac:'#f4c64e',per:3,...db.look};
-function save(){try{localStorage.setItem(STORE,JSON.stringify(db));return true}catch{toast('This browser is blocking saved data');return false}}
+/* Price history. Each item keeps [day, €, $] only when its price changes; the collection keeps one total a day. */
+if(!Array.isArray(db.hist))db.hist=[];
+const dayOf=t=>Math.floor((t-new Date(t).getTimezoneOffset()*6e4)/DAY),today=()=>dayOf(Date.now());
+function note(i,day=today()){
+  if(i.eur==null&&i.usd==null)return;
+  const h=i.h=Array.isArray(i.h)?i.h:[],z=h[h.length-1],p=[day,i.eur??null,i.usd??null];
+  if(z&&z[0]===day)h[h.length-1]=p;else if(!z||z[1]!==p[1]||z[2]!==p[2])h.push(p);
+  if(h.length>160)i.h=h.filter((_,k)=>k>80||k%2===0);                      // thin out the oldest half to save space
+}
+function snapshot(){
+  if(!db.items.length&&!db.hist.length)return;
+  const sum=c=>+db.items.reduce((a,i)=>a+(i[c]||0)*i.qty,0).toFixed(2),p=[today(),sum('eur'),sum('usd'),db.items.reduce((a,i)=>a+i.qty,0)],z=db.hist[db.hist.length-1];
+  if(z&&z[0]===p[0])db.hist[db.hist.length-1]=p;else db.hist.push(p);
+  if(db.hist.length>1500)db.hist.shift();
+}
+function save(){snapshot();try{localStorage.setItem(STORE,JSON.stringify(db));return true}catch{toast('This browser is blocking saved data');return false}}
 const money=(v,c)=>v==null?'':new Intl.NumberFormat(undefined,{style:'currency',currency:c==='eur'?'EUR':'USD'}).format(v);
 
 /* ───────── colors ───────── */
@@ -605,12 +639,12 @@ function drawCard(id,alts,c,full,state,ver){
   <p class="meta"><span>${esc(c.setName)}</span><span>${esc(printed(c))}</span></p>
   <div id="pr"></div>
   ${vs.length>1?`<fieldset class="vers"><legend>Which version do you have?</legend>${vs.map((v,i)=>`<label><input type="radio" name="v" value="${i}" ${v.key===sel?'checked':''}><span>${esc(v.key)}</span><span>${money(v[db.cur],db.cur)||'–'}</span></label>`).join('')}</fieldset>`:'<br>'}
-  <div id="act"></div>${alts?'<button class="link" id="other">Not your card? See other matches</button>':''}`);
+  <div id="act"></div><div id="cardhist"></div>${alts?'<button class="link" id="other">Not your card? See other matches</button>':''}`);
   $('page').querySelectorAll('[data-hero]').forEach(watch);
   if(alts)$('other').onclick=()=>showMatches(alts);
   const item=()=>db.items.find(i=>i.card.id===id&&i.ver===sel);
   function paint(){
-    const v=vs.find(v=>v.key===sel),it=item();
+    const v=vs.find(v=>v.key===sel),it=item();cardChart(it);
     const box=(val,cur,src,sub,url)=>`<div><small>${src}</small><b class="${val==null?'none':''}">${val==null?(state==='wait'?'Loading…':state?'Not loaded':'No price yet'):money(val,cur)}</b>${val!=null?`<small>${sub}</small>`:''}${url?`<a href="${url}" target="_blank" rel="noopener">See listings</a>`:''}</div>`;
     $('pr').innerHTML=`<div class="prices">${box(v.eur,'eur','Cardmarket',v.avg30?`30-day average ${money(v.avg30,'eur')}`:'Price trend',v.cmId?`https://www.cardmarket.com/en/Pokemon/Products?idProduct=${+v.cmId}`:'')}${box(v.usd,'usd','TCGplayer','Market price',v.tpId?`https://www.tcgplayer.com/product/${+v.tpId}`:'')}</div>${state&&state!=='wait'?`<p class="err">${esc(state)}</p><button class="link" id="retry">Load prices again</button>`:''}`;
     if($('retry'))$('retry').onclick=()=>showCard(id,alts,sel);
@@ -619,7 +653,7 @@ function drawCard(id,alts,c,full,state,ver){
       a.onclick=()=>{it.qty++;save();paint()};
       b.onclick=()=>{if(--it.qty<1){db.items.splice(db.items.indexOf(it),1);toast('Removed from collection')}save();paint()};
       $('done').onclick=finish;wireBoxes(it,paint);
-    }else $('add').onclick=()=>{db.items.push({card:c,ver:sel,qty:1,eur:v.eur??null,usd:v.usd??null,added:Date.now(),priced:full?Date.now():0,guess:v.guess,photo:heroFailed&&photo||undefined,b:binder()?[cur]:[]});if(save())toast('Added to '+(binder()?.name||'collection'));paint();navigator.storage?.persist?.()};
+    }else $('add').onclick=()=>{db.items.push({card:c,ver:sel,qty:1,eur:v.eur??null,usd:v.usd??null,added:Date.now(),priced:full?Date.now():0,guess:v.guess,photo:heroFailed&&photo||undefined,b:binder()?[cur]:[]});note(db.items[db.items.length-1]);if(save())toast('Added to '+(binder()?.name||'collection'));paint();navigator.storage?.persist?.()};
   }
   paint();$('page').querySelectorAll('[name=v]').forEach(x=>x.onchange=()=>{sel=vs[x.value].key;paint()});
 }
@@ -628,7 +662,7 @@ function drawCard(id,alts,c,full,state,ver){
 function priceUpdate(id,vs,card){
   for(const i of db.items)if(i.card.id===id){
     if(i.guess){if(!vs.some(v=>v.key===i.ver))i.ver=vs[0].key;delete i.guess}        // added before versions were known
-    const v=vs.find(v=>v.key===i.ver);if(v){i.eur=v.eur??i.eur;i.usd=v.usd??i.usd}i.card=card;i.priced=Date.now()}
+    const v=vs.find(v=>v.key===i.ver);if(v){if(!i.h?.length&&i.priced)note(i,dayOf(i.priced));i.eur=v.eur??i.eur;i.usd=v.usd??i.usd;note(i)}i.card=card;i.priced=Date.now()}
   save();
 }
 async function refreshPrices(){
@@ -675,6 +709,63 @@ function pickPage(){
   $('picked').onclick=()=>history.back();
 }
 
+/* ───────── value over time ───────── */
+const COL=()=>db.cur==='eur'?1:2;
+const dayText=(d,long)=>new Date(d*DAY).toLocaleDateString(undefined,{timeZone:'UTC',day:'numeric',month:'short',...(long?{year:'numeric'}:{})});
+// price of an item on a given day: the last one noted by then, or the first ever noted
+function priceOn(i,day){const c=COL(),h=(i.h||[]).filter(p=>p[c]!=null);let v=null;for(const p of h)if(p[0]<=day)v=p[c];return v??h[0]?.[c]??null}
+function change(i,days){const now=i[db.cur],was=priceOn(i,days?today()-days:-1);return now==null||was==null?0:now-was}
+const arrow=d=>`<span class="arr" aria-hidden="true">${d>0?'▲':'▼'}</span><span class="vh">${d>0?'up':'down'} </span>`;
+const pct=(d,now)=>now-d>0?` (${d>0?'+':'−'}${Math.abs(d/(now-d)*100).toFixed(Math.abs(d/(now-d))<.1?1:0)}%)`:'';
+
+function drawChart(box,pts,label){                        // pts: [[day, value], …], oldest first
+  const W=Math.max(260,box.clientWidth),H=210,T=46,B=24,c=db.cur;
+  let lo=Math.min(...pts.map(p=>p[1])),hi=Math.max(...pts.map(p=>p[1]));
+  const raw=(hi-lo||hi*.2||1)/2,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw);
+  lo=Math.max(0,Math.floor(lo/step)*step);hi=Math.max(lo+step,Math.ceil(hi/step-1e-9)*step);
+  const ticks=[];for(let v=lo;v<=hi+step/1e3;v+=step)ticks.push(v);
+  const tick=v=>new Intl.NumberFormat(undefined,{style:'currency',currency:c==='eur'?'EUR':'USD',minimumFractionDigits:step<1?2:0,maximumFractionDigits:step<1?2:step%1?1:0}).format(v);
+  const L=Math.max(...ticks.map(v=>tick(v).length))*7.6+10,R=8,d0=pts[0][0],d1=pts[pts.length-1][0];
+  const X=d=>d1===d0?W-R:L+(d-d0)/(d1-d0)*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B),path=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+  const z=pts[pts.length-1];
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" height="${H}" aria-hidden="true">${ticks.map(v=>`<line class="g" x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="0" y="${Y(v)+4}">${tick(v)}</text>`).join('')}
+    ${pts.length>1?`<path class="a" d="${path}L${X(d1)} ${H-B}L${X(d0)} ${H-B}z"/><path class="l" d="${path}"/><text x="${L}" y="${H-4}">${dayText(d0)}</text>`:''}<text x="${W}" y="${H-4}" text-anchor="end">${dayText(d1)}</text>
+    <line class="x" y1="${T-4}" y2="${H-B}" visibility="hidden"/><circle class="d" r="5" cx="${X(z[0])}" cy="${Y(z[1])}"/></svg><div class="tip" hidden></div>`;
+  box.tabIndex=0;box.setAttribute('role','img');
+  box.setAttribute('aria-label',`${label}: ${money(pts[0][1],c)} on ${dayText(d0,1)}, ${money(z[1],c)} on ${dayText(d1,1)}. Use the arrow keys to read each day.`);
+  const tip=box.querySelector('.tip'),line=box.querySelector('.x'),dot=box.querySelector('.d');let at=pts.length-1;
+  const show=k=>{at=Math.max(0,Math.min(pts.length-1,k));const p=pts[at],x=X(p[0]);tip.hidden=false;tip.innerHTML=`<b>${money(p[1],c)}</b>${dayText(p[0],1)}`;
+    const w=tip.offsetWidth/2;tip.style.left=Math.max(w,Math.min(W-w,x))+'px';line.setAttribute('x1',x);line.setAttribute('x2',x);line.setAttribute('visibility','visible');dot.setAttribute('cx',x);dot.setAttribute('cy',Y(p[1]))};
+  const hide=()=>{tip.hidden=true;line.setAttribute('visibility','hidden');dot.setAttribute('cx',X(z[0]));dot.setAttribute('cy',Y(z[1]));at=pts.length-1};
+  const near=e=>{const x=e.clientX-box.getBoundingClientRect().left;let k=0;pts.forEach((p,i)=>{if(Math.abs(X(p[0])-x)<Math.abs(X(pts[k][0])-x))k=i});show(k)};
+  box.onpointerdown=box.onpointermove=near;box.onpointerleave=box.onblur=hide;
+  box.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(at+(tip.hidden?0:e.key==='ArrowLeft'?-1:1))}};
+}
+const histTable=pts=>`<details class="tab"><summary>Show as a table</summary><table><tr><th>Day</th><th>${db.cur==='eur'?'Cardmarket':'TCGplayer'}</th></tr>${[...pts].reverse().map(p=>`<tr><td>${dayText(p[0],1)}</td><td>${money(p[1],db.cur)}</td></tr>`).join('')}</table></details>`;
+
+let range=90;
+function valuePage(){
+  const c=COL(),all=db.hist.map(p=>[+p[0],+p[c]]),from=range?today()-range:-1,pts=all.filter(p=>p[0]>=from);
+  if(!db.items.length){openPage('<p class="note">Add your first card and its value will be tracked here.</p>','Collection value');return}
+  const now=db.items.reduce((a,i)=>a+(i[db.cur]||0)*i.qty,0),ch=db.items.reduce((a,i)=>a+change(i,range)*i.qty,0);
+  const movers=db.items.map(i=>({i,d:change(i,range)})).filter(m=>Math.abs(m.d)>=.01).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,6);
+  openPage(`<p class="big">${money(now,db.cur)}</p><p class="moved">${Math.abs(ch)>=.01?`Your cards’ prices are ${ch>0?'up':'down'} <b>${arrow(ch)}${money(Math.abs(ch),db.cur)}</b>${pct(ch,now)}`:'No price changes yet'}</p>
+  <div class="seg" id="rg">${[[30,'30 days'],[90,'90 days'],[365,'1 year'],[0,'All']].map(([d,t])=>`<button data-d="${d}" aria-pressed="${d===range}">${t}</button>`).join('')}</div>
+  <div class="chart" id="vc"></div><p class="note" style="font-size:15px">${all.length<2?'Tracking starts today. The line grows each day you open the app.':'The line also moves when you add or remove cards.'}</p>${pts.length>1?histTable(pts):''}
+  ${movers.length?`<h3>Biggest price changes</h3>${movers.map((m,k)=>`<button class="mover" data-m="${k}">${face({...m.i.card,photo:m.i.photo})}<span><b>${esc(m.i.card.name)}</b><small>${esc(m.i.card.setName)}, ${esc(m.i.ver)}</small></span><span><b>${arrow(m.d)}${money(Math.abs(m.d),db.cur)}</b><small>now ${money(m.i[db.cur],db.cur)}</small></span></button>`).join('')}`:''}`,'Collection value');
+  if(pts.length)drawChart($('vc'),pts,'Collection value');
+  $('rg').querySelectorAll('button').forEach(b=>b.onclick=()=>{range=+b.dataset.d;valuePage();$('rg').querySelector('[aria-pressed=true]').focus()});
+  $('page').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const{i}=movers[b.dataset.m];scanPhoto=null;showCard(i.card.id,null,i.ver)});
+}
+function cardChart(it){
+  const box=$('cardhist');if(!it){box.innerHTML='';return}
+  const c=COL(),pts=(it.h||[]).filter(p=>p[c]!=null).map(p=>[+p[0],+p[c]]);if(!pts.length){box.innerHTML='';return}
+  if(pts[pts.length-1][0]<today())pts.push([today(),+it[db.cur]]);
+  if(pts.length<2){box.innerHTML='<h3>Price history</h3><p class="note">Tracking started today. A chart appears here once there’s a second day to compare.</p>';return}
+  box.innerHTML=`<h3>Price history</h3><div class="chart"></div>${histTable(pts)}`;drawChart(box.querySelector('.chart'),pts,'Price');
+}
+addEventListener('resize',()=>{if($('vc')&&!$('page').hidden)valuePage()});
+
 /* ───────── settings ───────── */
 function settingsPage(){
   const L=db.look,seg=(k,o,v)=>`<div class="seg" data-seg="${k}">${o.map(([a,t])=>`<button data-v="${a}" aria-pressed="${String(a)===String(v)}">${t}</button>`).join('')}</div>`;
@@ -694,6 +785,7 @@ function settingsPage(){
       for(const b of Array.isArray(d.binders)?d.binders:[])if(b?.id&&b.name&&!db.binders.some(x=>x.id===b.id))db.binders.push({id:String(b.id),name:String(b.name).slice(0,40),color:isHex(b.color)?b.color:COVERS.Blue});
       for(const i of ok){const h=db.items.find(x=>x.card.id===i.card.id&&x.ver===i.ver),bs=Array.isArray(i.b)?i.b.map(String):[];
         if(h){h.qty=Math.max(h.qty,+i.qty);h.b=[...new Set([...(h.b||[]),...bs])]}else db.items.push({...i,qty:+i.qty,b:bs})}
+      if(Array.isArray(d.hist)&&db.hist.length<2){const t=today();db.hist=d.hist.filter(p=>Array.isArray(p)&&p.length===4&&p.every(Number.isFinite)&&p[0]<t)}
       save();toast('Backup restored');history.back();refreshPrices();
     }catch{toast('That isn’t a Pullbook backup file')}
   };
@@ -714,7 +806,7 @@ function render(){
   const size=per*per,pages=Math.max(1,Math.ceil(l.length/size));page=Math.min(page,pages-1);
   const now=l.slice(page*size,(page+1)*size),blank=`<li aria-hidden="true"><span class="pocket blank"><span class="face"></span><span class="cost"></span></span></li>`;
   $('binder').style.setProperty('--n',per);$('binder').className='binder n'+per;
-  $('binder').innerHTML=now.map(i=>`<li><button class="pocket" data-card="${esc(i.card.id)}" data-ver="${esc(i.ver)}">${face({...i.card,photo:i.photo},'low',(i.qty>1?`<span class="qty">×${i.qty}</span>`:'')+symbol(i.card,'mini'))}<span class="cost">${money(i[m],m)||'–'}</span></button></li>`).join('')+blank.repeat(size-now.length);
+  $('binder').innerHTML=now.map(i=>`<li><button class="pocket" data-card="${esc(i.card.id)}" data-ver="${esc(i.ver)}">${face({...i.card,photo:i.photo},'low',(i.qty>1?`<span class="qty">×${i.qty}</span>`:'')+symbol(i.card,'mini'))}<span class="cost">${(d=>Math.abs(d)>=.01&&Math.abs(d)>=.01*(i[m]-d)?arrow(d):'')(change(i,7))}${money(i[m],m)||'–'}</span></button></li>`).join('')+blank.repeat(size-now.length);
   $('binder').querySelectorAll('[data-card]').forEach(x=>x.onclick=()=>showCard(x.dataset.card,null,x.dataset.ver));
   const e=$('empty');e.hidden=l.length>0;$('binder').hidden=!l.length;$('pager').hidden=!l.length;
   if(!l.length){
@@ -735,13 +827,14 @@ $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
   f.addEventListener('click',e=>{if(swiped){e.stopPropagation();e.preventDefault()}},true)}
 $('q').oninput=$('sort').onchange=()=>{page=0;render()};
 $('opensearch').onclick=()=>{const q=$('q');q.hidden=!q.hidden;page=0;render();if(!q.hidden){q.focus();scrollTo(0,0)}};
-$('opensettings').onclick=settingsPage;$('editbinder').onclick=()=>binderPage(binder());
+$('opensettings').onclick=settingsPage;$('openvalue').onclick=valuePage;$('editbinder').onclick=()=>binderPage(binder());
 $('openscan').onclick=openScan;$('leaf').addEventListener('click',()=>{scanPhoto=null},true);$('opentype').addEventListener('click',()=>{scanPhoto=null},true);
 $('opentype').onclick=$('typeinstead').onclick=()=>showType();
 $('closescan').onclick=()=>history.back();$('shutter').onclick=$('useshot').onclick=runScan;$('retake').onclick=startCamera;
 $('pick').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)usePhoto(f)};
 addEventListener('resize',()=>{if(!$('scan').hidden)layoutGuide()});
-render();refreshPrices();get('/sets').catch(()=>{});
+for(const i of db.items)if(!i.h?.length&&i.priced)note(i,dayOf(i.priced));
+if(db.items.length)save();render();refreshPrices();get('/sets').catch(()=>{});
 </script>
 </body>
 </html>
